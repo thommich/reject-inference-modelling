@@ -359,38 +359,14 @@ if __name__ == "__main__":
 
 
 
-WITH batch AS (
-    SELECT DISTINCT
-        idcpfcnpj,
-        idmmbase,
-        cdmodope,
-        cdifitau
-    FROM database_rt2.rt2_a16_cf2rba01_cf2_base_cf2002b_002
-    WHERE anomesdia = 20221231
-      AND idmmbase = '202212'
-),
-daily AS (
-    SELECT DISTINCT
-        idcpfcnpj,
-        idmmbase,
-        cdmodope,
-        cdifitau
-    FROM database_rt2.rt2_a16_cf2rba01_cf2_base_cf2002b_002
-    WHERE anomesdia = 20230125
-      AND idmmbase = '202212'
-)
 SELECT
-    COUNT(*) AS daily_keys,
-    COUNT(b.idcpfcnpj) AS keys_also_in_batch,
-    COUNT(*) - COUNT(b.idcpfcnpj) AS keys_only_in_daily,
-    ROUND(
-        100.0 * COUNT(b.idcpfcnpj)
-        / NULLIF(COUNT(*), 0),
-        2
-    ) AS pct_daily_keys_in_batch
-FROM daily d
-LEFT JOIN batch b
-    ON d.idcpfcnpj = b.idcpfcnpj
-   AND d.idmmbase = b.idmmbase
-   AND d.cdmodope = b.cdmodope
-   AND d.cdifitau = b.cdifitau;
+    dat_cslt_bace,
+    cod_tipo_cslt,
+    COUNT(*) AS num_rows
+FROM database_rt2.rt2_a16_cf2rba01_cf2_base_cf2002b_002
+WHERE anomesdia = 20261125
+GROUP BY
+    dat_cslt_bace,
+    cod_tipo_cslt
+ORDER BY num_rows DESC
+LIMIT 30;
