@@ -353,3 +353,44 @@ if __name__ == "__main__":
     max_diff = np.nanmax(np.abs(corr_pairwise.to_numpy() - corr_ref.to_numpy()))
     print(f"Max diff vs pandas exact pairwise Spearman (with 10-20% NaNs): {max_diff:.6f}")
     print(corr_pairwise.round(4))
+
+
+
+
+
+
+WITH batch AS (
+    SELECT DISTINCT
+        idcpfcnpj,
+        idmmbase,
+        cdmodope,
+        cdifitau
+    FROM database_rt2.rt2_a16_cf2rba01_cf2_base_cf2002b_002
+    WHERE anomesdia = 20221231
+      AND idmmbase = '202212'
+),
+daily AS (
+    SELECT DISTINCT
+        idcpfcnpj,
+        idmmbase,
+        cdmodope,
+        cdifitau
+    FROM database_rt2.rt2_a16_cf2rba01_cf2_base_cf2002b_002
+    WHERE anomesdia = 20230125
+      AND idmmbase = '202212'
+)
+SELECT
+    COUNT(*) AS daily_keys,
+    COUNT(b.idcpfcnpj) AS keys_also_in_batch,
+    COUNT(*) - COUNT(b.idcpfcnpj) AS keys_only_in_daily,
+    ROUND(
+        100.0 * COUNT(b.idcpfcnpj)
+        / NULLIF(COUNT(*), 0),
+        2
+    ) AS pct_daily_keys_in_batch
+FROM daily d
+LEFT JOIN batch b
+    ON d.idcpfcnpj = b.idcpfcnpj
+   AND d.idmmbase = b.idmmbase
+   AND d.cdmodope = b.cdmodope
+   AND d.cdifitau = b.cdifitau;
