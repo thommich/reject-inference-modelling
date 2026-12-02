@@ -360,13 +360,13 @@ if __name__ == "__main__":
 
 
 SELECT
-    dat_cslt_bace,
+    idmmbase AS reference_month,
     cod_tipo_cslt,
-    COUNT(*) AS num_rows
+    COUNT(*) AS n_rows,
+    APPROX_DISTINCT(idcpfcnp) AS approx_persons,
+    MIN(anomesdia) AS first_partition,
+    MAX(anomesdia) AS last_partition
 FROM database_rt2.rt2_a16_cf2rba01_cf2_base_cf2002b_002
-WHERE anomesdia = 20261125
-GROUP BY
-    dat_cslt_bace,
-    cod_tipo_cslt
-ORDER BY num_rows DESC
-LIMIT 30;
+WHERE anomesdia BETWEEN 20251110 AND 20251114
+GROUP BY 1, 2
+ORDER BY n_rows DESC;
