@@ -1,0 +1,36 @@
+// MERGE these rules into the "permission" block of the OpenCode config the skill's
+// installer writes (project opencode.json / opencode.jsonc, or ~/.config/opencode/opencode.json).
+// Do NOT replace the existing block: keep its current default for "*".
+//
+// Purpose: the agent can run `kb_sync.py status` and `mark-complete`, but cannot read the
+// token file, run git's credential plumbing, or run login/logout.
+//
+// <<VERIFY>> against the installed OpenCode version:
+//   * which keys exist ("bash" always; "read" with path patterns only in newer versions),
+//   * how a pattern list is evaluated (in recent versions the LAST matching rule wins,
+//     which is why the deny rules come after "*"),
+//   * that "~" is not expanded inside patterns (hence the leading "*").
+// <<REPLACE>> "mv-skill" if you change KB_STATE_DIR.
+//
+// This is defence in depth, not a sandbox: a determined agent could still reach the file
+// some other way. The real protection is the token's scope (one repo, Contents only, expiry).
+{
+  "permission": {
+    "bash": {
+      "*": "allow",                          // <<KEEP YOUR CURRENT DEFAULT HERE>>
+      "*git-credentials*": "deny",
+      "*.config/mv-skill*": "deny",
+      "git credential*": "deny",
+      "git config*credential*": "deny",
+      "*kb_sync.py login*": "deny",
+      "*kb_sync.py logout*": "deny",
+      "*kb_sync.py mirror*--force*": "ask",
+      "*kb_sync.py mirror*--prune*": "ask"
+    },
+    "read": {
+      "*": "allow",                          // <<KEEP YOUR CURRENT DEFAULT HERE>>
+      "*/.config/mv-skill/*": "deny",
+      "*git-credentials*": "deny"
+    }
+  }
+}
