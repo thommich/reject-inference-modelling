@@ -1,0 +1,30 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "KbMirrorReadWriteObjects",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject"],
+      "Resource": "arn:aws:s3:::<<BUCKET>>/<<PREFIX>>/*"
+    },
+    {
+      "Sid": "KbMirrorListPrefix",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::<<BUCKET>>",
+      "Condition": { "StringLike": { "s3:prefix": ["<<PREFIX>>/*", "<<PREFIX>>"] } }
+    },
+    {
+      "Sid": "KbMirrorPruneOnlyIfYouUseMirrorPrune",
+      "Effect": "Allow",
+      "Action": "s3:DeleteObject",
+      "Resource": "arn:aws:s3:::<<BUCKET>>/<<PREFIX>>/*"
+    },
+    {
+      "Sid": "OnlyIfTheBucketUsesSseKms",
+      "Effect": "Allow",
+      "Action": ["kms:Decrypt", "kms:GenerateDataKey", "kms:Encrypt"],
+      "Resource": "<<KMS_KEY_ARN>>"
+    }
+  ]
+}
