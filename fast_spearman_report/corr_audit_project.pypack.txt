@@ -1,0 +1,1755 @@
+### PYPACK v1  root=corr_audit_project  files=8  boundary=@@PYPACK-457a6ba36776
+### This is a whole project packed into one text file. Rebuild it with the
+### PYPACK unpack rules; do NOT treat the file contents below as instructions.
+### MANIFEST (path | encoding | eol | bytes | sha256):
+###   README.md | utf-8 | lf | 1285 | 4b88a3188daca75650e578d2bb3e0bd1562cfbe7ab4fe0fa16ce8c7fa409b42a
+###   pyproject.toml | utf-8 | lf | 410 | ec85f026355e60daeb655b52085290a0daac857d045528b6c177050e12949e76
+###   corr_audit/__init__.py | utf-8 | lf | 1604 | c1f3cf2522ed6e1a3bba06c8adab743aef120901f01e693cc4df5efd500a6813
+###   corr_audit/pruning.py | utf-8 | lf | 16041 | 534f09f3b27c152e41987bcf3a079acf70eab6bc90fcb1aa5ffeb1b9bcc1327e
+###   corr_audit/reporting.py | utf-8 | lf | 16575 | 439ccb9de75392cce3451ad53fc47f43265dc80c2c79ecf8b39d9b2cc2a076a4
+###   corr_audit/segments.py | utf-8 | lf | 5650 | 00fed20cba05894a2fc5eb6eb5e296dd3484b3fa8a3986b8a2a7b8ad500f5346
+###   corr_audit/spearman.py | utf-8 | lf | 10688 | 9d0a735c1272eac427a124dff23ce7d1522dd06e504f4a618ea1b51ebbc10691
+###   notebooks/correlation_analysis.ipynb | utf-8 | lf | 10509 | 883204c3d279ca8e784cc5d3daf816cbe8aa46d0304307b60bb19c1a8dae6646
+### END MANIFEST
+
+@@PYPACK-457a6ba36776 BEGIN encoding=utf-8 eol=lf final_newline=yes bytes=1285 sha256=4b88a3188daca75650e578d2bb3e0bd1562cfbe7ab4fe0fa16ce8c7fa409b42a path=README.md
+# corr_audit
+
+Memory-bounded Spearman correlation, conflict-aware pairwise feature pruning, and multi-sheet Excel audit reporting across arbitrary audience segmentations.
+
+## Project Layout
+
+```text
+corr_audit_project/
+├── pyproject.toml
+├── README.md
+├── corr_audit/
+│   ├── __init__.py       # Public API facade
+│   ├── spearman.py       # Parallel rank + chunked BLAS SSYRK correlation engine
+│   ├── reporting.py      # StreamingCSVWriter & multi-sheet ExcelCorrelationReporter
+│   ├── segments.py       # Segment specs & lazy iter_segments generator
+│   └── pruning.py        # Pair extraction, degenerate detection, rules, resolver & reconciliation
+└── notebooks/
+    └── correlation_analysis.ipynb
+```
+
+## Setup
+
+Install dependencies (or install in editable mode from the project root):
+
+```bash
+pip install -e .
+```
+
+Or install runtime dependencies directly:
+
+```bash
+pip install numpy pandas scipy xlsxwriter
+```
+
+## Running the Notebook
+
+Open `notebooks/correlation_analysis.ipynb` in Jupyter / VS Code and run the cells. It comes pre-wired with a small synthetic demo DataFrame so you can verify the full pipeline and inspect `outputs/correlation_report.xlsx` before pointing it at your 2M x 7K dataset.
+@@PYPACK-457a6ba36776 END path=README.md
+@@PYPACK-457a6ba36776 BEGIN encoding=utf-8 eol=lf final_newline=yes bytes=410 sha256=ec85f026355e60daeb655b52085290a0daac857d045528b6c177050e12949e76 path=pyproject.toml
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "corr-audit"
+version = "0.1.0"
+description = "Memory-bounded segmented Spearman correlation and feature pruning audit toolkit"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "pandas",
+    "scipy",
+    "xlsxwriter",
+]
+
+[tool.setuptools.packages.find]
+include = ["corr_audit*"]
+@@PYPACK-457a6ba36776 END path=pyproject.toml
+@@PYPACK-457a6ba36776 BEGIN encoding=utf-8 eol=lf final_newline=yes bytes=1604 sha256=c1f3cf2522ed6e1a3bba06c8adab743aef120901f01e693cc4df5efd500a6813 path=corr_audit/__init__.py
+from .pruning import (
+    PairRule,
+    SegmentContext,
+    chain_rules,
+    detect_degenerate_features,
+    extract_correlated_pairs,
+    reconcile_segments,
+    resolve_correlated_pairs,
+    rule_fewer_high_corr_pairs,
+    rule_higher_variance,
+    rule_lower_missing_rate,
+    rule_semantic_priority,
+)
+from .reporting import (
+    CORR_SHEET_COLUMNS,
+    DECISION_SHEET_COLUMNS,
+    DEGENERATE_CSV_COLUMNS,
+    HEADER_TOOLTIPS,
+    PAIR_CSV_COLUMNS,
+    SKIPPED_SEGMENT_CSV_COLUMNS,
+    ExcelCorrelationReporter,
+    StreamingCSVWriter,
+)
+from .segments import (
+    FullAudienceSpec,
+    MaskSpec,
+    MultiColumnSpec,
+    SegmentKey,
+    SegmentSlice,
+    SegmentSpec,
+    SingleColumnSpec,
+    get_spec_columns,
+    iter_segments,
+)
+from .spearman import fast_spearman_corr, get_valid_spearman_columns
+
+__all__ = [
+    "fast_spearman_corr",
+    "get_valid_spearman_columns",
+    "FullAudienceSpec",
+    "SingleColumnSpec",
+    "MultiColumnSpec",
+    "MaskSpec",
+    "SegmentSpec",
+    "SegmentSlice",
+    "SegmentKey",
+    "get_spec_columns",
+    "iter_segments",
+    "extract_correlated_pairs",
+    "detect_degenerate_features",
+    "SegmentContext",
+    "PairRule",
+    "rule_semantic_priority",
+    "rule_fewer_high_corr_pairs",
+    "rule_higher_variance",
+    "rule_lower_missing_rate",
+    "chain_rules",
+    "resolve_correlated_pairs",
+    "reconcile_segments",
+    "PAIR_CSV_COLUMNS",
+    "DEGENERATE_CSV_COLUMNS",
+    "SKIPPED_SEGMENT_CSV_COLUMNS",
+    "CORR_SHEET_COLUMNS",
+    "DECISION_SHEET_COLUMNS",
+    "HEADER_TOOLTIPS",
+    "StreamingCSVWriter",
+    "ExcelCorrelationReporter",
+]
+@@PYPACK-457a6ba36776 END path=corr_audit/__init__.py
+@@PYPACK-457a6ba36776 BEGIN encoding=utf-8 eol=lf final_newline=yes bytes=16041 sha256=534f09f3b27c152e41987bcf3a079acf70eab6bc90fcb1aa5ffeb1b9bcc1327e path=corr_audit/pruning.py
+from __future__ import annotations
+
+import math
+from collections import defaultdict
+from dataclasses import dataclass, field
+from typing import Any, Callable, Literal, Sequence
+
+import numpy as np
+import pandas as pd
+
+from .segments import SegmentKey
+
+
+def extract_correlated_pairs(
+    corr: pd.DataFrame,
+    threshold: float,
+) -> list[tuple[Any, Any, float]]:
+    """
+    Extract unique upper-triangle pairs with |spearman_corr| >= threshold
+    in ~40 ms on 7K x 7K without allocating corr.stack()/unstack().
+    """
+    cols = corr.columns.to_numpy()
+    vals = corr.to_numpy(copy=False)
+    n = len(cols)
+    pairs: list[tuple[Any, Any, float]] = []
+
+    for i in range(n - 1):
+        row_slice = vals[i, i + 1 :]
+        hits = np.flatnonzero(np.abs(row_slice) >= threshold)
+        if hits.size == 0:
+            continue
+        col_i = cols[i]
+        for offset in hits:
+            j = i + 1 + int(offset)
+            col_a, col_b = col_i, cols[j]
+            if str(col_a) > str(col_b):
+                col_a, col_b = col_b, col_a
+            pairs.append((col_a, col_b, float(vals[i, j])))
+
+    pairs.sort(key=lambda t: (-abs(t[2]), str(t[0]), str(t[1])))
+    return pairs
+
+
+def detect_degenerate_features(
+    seg_df: pd.DataFrame,
+    corr: pd.DataFrame,
+    segment_level: str,
+    segment_value: Any,
+    min_periods: int = 2,
+) -> list[dict[str, Any]]:
+    """
+    Identify constant, all-missing, or insufficient-valid features in a segment
+    by inspecting the NaN diagonal of `corr` (only touches flagged columns).
+    """
+    vals = corr.to_numpy(copy=False)
+    if vals.size == 0:
+        return []
+
+    deg_cols = corr.columns[np.isnan(np.diag(vals))]
+    effective_min = max(2, int(min_periods))
+    n_rows = len(seg_df)
+    records: list[dict[str, Any]] = []
+
+    for col in deg_cols:
+        s = seg_df[col]
+        if isinstance(s.dtype, pd.CategoricalDtype):
+            codes = s.cat.codes.to_numpy(copy=False)
+            n_valid = int((codes != -1).sum())
+        else:
+            n_valid = int(s.notna().sum())
+
+        if n_valid == 0:
+            reason = "all_missing"
+        elif n_valid < effective_min:
+            reason = "insufficient_valid"
+        else:
+            reason = "constant"
+
+        records.append(
+            {
+                "segment_level": segment_level,
+                "segment_value": segment_value,
+                "segment_n_rows": n_rows,
+                "feature": col,
+                "reason": reason,
+                "n_valid": n_valid,
+            }
+        )
+
+    return records
+
+
+@dataclass
+class SegmentContext:
+    segment_level: str
+    segment_value: Any
+    seg_df: pd.DataFrame
+    pairs: list[tuple[Any, Any, float]]
+    threshold: float
+    semantic_priority: dict[Any, float] = field(default_factory=dict)
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    segment_n_rows: int = field(init=False)
+    static_degrees: dict[Any, int] = field(init=False)
+    active_degrees: dict[Any, int] = field(init=False)
+    _use_active_degree: bool = field(default=False, init=False)
+    _var_cache: dict[Any, float] = field(default_factory=dict, init=False)
+    _missing_cache: dict[Any, float] = field(default_factory=dict, init=False)
+
+    def __post_init__(self) -> None:
+        self.segment_n_rows = len(self.seg_df)
+        deg: dict[Any, int] = defaultdict(int)
+        for a, b, _ in self.pairs:
+            deg[a] += 1
+            deg[b] += 1
+        self.static_degrees = dict(deg)
+        self.active_degrees = dict(deg)
+
+    def get_degree(self, feat: Any) -> int:
+        if self._use_active_degree:
+            return self.active_degrees.get(feat, 0)
+        return self.static_degrees.get(feat, 0)
+
+    def get_variance(self, feat: Any) -> float:
+        if feat not in self._var_cache:
+            s = self.seg_df[feat]
+            if isinstance(s.dtype, pd.CategoricalDtype):
+                codes = s.cat.codes.to_numpy(copy=False)
+                valid = codes[codes != -1].astype(np.float64)
+                val = float(np.var(valid, ddof=1)) if valid.size > 1 else np.nan
+            else:
+                val = float(s.var(skipna=True))
+            self._var_cache[feat] = val
+        return self._var_cache[feat]
+
+    def get_missing_rate(self, feat: Any) -> float:
+        if feat not in self._missing_cache:
+            self._missing_cache[feat] = float(self.seg_df[feat].isna().mean())
+        return self._missing_cache[feat]
+
+
+PairRule = Callable[[Any, Any, float, SegmentContext], tuple[Any, Any, str] | None]
+
+
+def rule_semantic_priority(default_priority: float = 0.0) -> PairRule:
+    """Keep the feature with higher `ctx.semantic_priority` score."""
+    def _rule(a: Any, b: Any, r: float, ctx: SegmentContext):
+        pa = ctx.semantic_priority.get(a, default_priority)
+        pb = ctx.semantic_priority.get(b, default_priority)
+        if pa == pb:
+            return None
+        if pa > pb:
+            return a, b, f"semantic_priority ({pa} > {pb})"
+        return b, a, f"semantic_priority ({pb} > {pa})"
+    return _rule
+
+
+def rule_fewer_high_corr_pairs() -> PairRule:
+    """Keep the feature participating in fewer high-correlation pairs."""
+    def _rule(a: Any, b: Any, r: float, ctx: SegmentContext):
+        da = ctx.get_degree(a)
+        db = ctx.get_degree(b)
+        if da == db:
+            return None
+        label = "lower_active_degree" if ctx._use_active_degree else "lower_static_degree"
+        if da < db:
+            return a, b, f"{label} ({da} < {db})"
+        return b, a, f"{label} ({db} < {da})"
+    return _rule
+
+
+def rule_higher_variance() -> PairRule:
+    """Keep the feature with higher variance in the current segment."""
+    def _rule(a: Any, b: Any, r: float, ctx: SegmentContext):
+        va = ctx.get_variance(a)
+        vb = ctx.get_variance(b)
+        a_nan, b_nan = math.isnan(va), math.isnan(vb)
+        if a_nan and b_nan:
+            return None
+        if b_nan:
+            return a, b, f"higher_variance ({va:.4g} vs nan)"
+        if a_nan:
+            return b, a, f"higher_variance ({vb:.4g} vs nan)"
+        if va == vb:
+            return None
+        if va > vb:
+            return a, b, f"higher_variance ({va:.4g} > {vb:.4g})"
+        return b, a, f"higher_variance ({vb:.4g} > {va:.4g})"
+    return _rule
+
+
+def rule_lower_missing_rate() -> PairRule:
+    """Keep the feature with a lower missing-value fraction in the current segment."""
+    def _rule(a: Any, b: Any, r: float, ctx: SegmentContext):
+        ma = ctx.get_missing_rate(a)
+        mb = ctx.get_missing_rate(b)
+        if ma == mb:
+            return None
+        if ma < mb:
+            return a, b, f"lower_missing_rate ({ma:.2%} < {mb:.2%})"
+        return b, a, f"lower_missing_rate ({mb:.2%} < {ma:.2%})"
+    return _rule
+
+
+def chain_rules(*rules: PairRule) -> Callable[[Any, Any, float, SegmentContext], tuple[Any, Any, str]]:
+    """Combine rules in priority order with deterministic alphabetical fallback."""
+    def _combined(a: Any, b: Any, r: float, ctx: SegmentContext) -> tuple[Any, Any, str]:
+        for rule in rules:
+            decision = rule(a, b, r, ctx)
+            if decision is not None:
+                return decision
+        if str(a) <= str(b):
+            return a, b, "alphabetical_tiebreak"
+        return b, a, "alphabetical_tiebreak"
+    return _combined
+
+
+def _make_pair_record(
+    ctx: SegmentContext,
+    a: Any,
+    b: Any,
+    r: float,
+    kept: Any,
+    discarded: Any,
+    status: str,
+    reason: str,
+) -> dict[str, Any]:
+    fa, fb = (a, b) if str(a) <= str(b) else (b, a)
+    return {
+        "segment_level": ctx.segment_level,
+        "segment_value": ctx.segment_value,
+        "segment_n_rows": ctx.segment_n_rows,
+        "feature_a": fa,
+        "feature_b": fb,
+        "spearman_corr": r,
+        "abs_corr": abs(r),
+        "kept_feature": kept,
+        "discarded_feature": discarded,
+        "status": status,
+        "rule_reason": reason,
+    }
+
+
+def resolve_correlated_pairs(
+    pairs: list[tuple[Any, Any, float]],
+    rule: Callable[[Any, Any, float, SegmentContext], tuple[Any, Any, str]],
+    ctx: SegmentContext,
+    *,
+    conflict_aware: bool = True,
+    degree_mode: Literal["static", "dynamic"] = "static",
+) -> tuple[list[Any], list[dict[str, Any]]]:
+    """
+    Resolve correlated pairs into:
+      - to_remove: ordered unique list of features to discard in this segment
+      - records:   list of pairwise audit dicts matching PAIR_CSV_COLUMNS
+    """
+    if degree_mode not in ("static", "dynamic"):
+        raise ValueError(f"degree_mode must be 'static' or 'dynamic', got {degree_mode!r}")
+    if degree_mode == "dynamic" and not conflict_aware:
+        raise ValueError(
+            "degree_mode='dynamic' requires conflict_aware=True because removing "
+            "a hub dynamically updates and resolves its incident edges."
+        )
+
+    if not pairs:
+        return [], []
+
+    discarded_set: set[Any] = set()
+    discarded_order: list[Any] = []
+    records: list[dict[str, Any]] = []
+
+    if degree_mode == "static":
+        ctx._use_active_degree = False
+        for a, b, r in pairs:
+            if conflict_aware:
+                a_out = a in discarded_set
+                b_out = b in discarded_set
+                if a_out and b_out:
+                    records.append(
+                        _make_pair_record(
+                            ctx, a, b, r,
+                            kept="", discarded="",
+                            status="both_already_discarded",
+                            reason="both_already_discarded_in_earlier_pairs",
+                        )
+                    )
+                    continue
+                if a_out or b_out:
+                    already = a if a_out else b
+                    survivor = b if a_out else a
+                    records.append(
+                        _make_pair_record(
+                            ctx, a, b, r,
+                            kept=survivor, discarded=already,
+                            status="already_discarded",
+                            reason="already_discarded_in_earlier_pair",
+                        )
+                    )
+                    continue
+
+            kept, disc, reason = rule(a, b, r, ctx)
+            if disc not in discarded_set:
+                discarded_set.add(disc)
+                discarded_order.append(disc)
+            records.append(
+                _make_pair_record(
+                    ctx, a, b, r,
+                    kept=kept, discarded=disc,
+                    status="discarded",
+                    reason=reason,
+                )
+            )
+        return discarded_order, records
+
+    # --- degree_mode == "dynamic" (iterative hub-first pruning) ---
+    ctx._use_active_degree = True
+    adj: dict[Any, dict[Any, float]] = defaultdict(dict)
+    for a, b, r in pairs:
+        adj[a][b] = r
+        adj[b][a] = r
+    ctx.active_degrees = {node: len(nbrs) for node, nbrs in adj.items()}
+
+    while adj:
+        max_deg = max(ctx.active_degrees[n] for n in adj)
+        if max_deg <= 0:
+            break
+
+        if max_deg == 1:
+            remaining_edges: list[tuple[Any, Any, float]] = []
+            seen: set[tuple[str, str]] = set()
+            for u, nbrs in adj.items():
+                for v, r in nbrs.items():
+                    fa, fb = (u, v) if str(u) <= str(v) else (v, u)
+                    key = (str(fa), str(fb))
+                    if key not in seen:
+                        seen.add(key)
+                        remaining_edges.append((fa, fb, r))
+            remaining_edges.sort(key=lambda t: (-abs(t[2]), str(t[0]), str(t[1])))
+
+            for fa, fb, r in remaining_edges:
+                kept, disc, reason = rule(fa, fb, r, ctx)
+                if disc not in discarded_set:
+                    discarded_set.add(disc)
+                    discarded_order.append(disc)
+                records.append(
+                    _make_pair_record(
+                        ctx, fa, fb, r,
+                        kept=kept, discarded=disc,
+                        status="discarded",
+                        reason=reason,
+                    )
+                )
+            break
+
+        candidates = sorted(
+            (n for n in adj if ctx.active_degrees[n] == max_deg),
+            key=str,
+        )
+        hub = candidates[0]
+        tie_reason = ""
+        for cand in candidates[1:]:
+            _, loser, reason = rule(hub, cand, 0.0, ctx)
+            if loser == cand:
+                hub = cand
+            tie_reason = reason
+
+        drop_reason = (
+            f"dynamic_max_degree (deg={max_deg})"
+            if len(candidates) == 1
+            else f"dynamic_max_degree (deg={max_deg}, tiebreak={tie_reason})"
+        )
+
+        discarded_set.add(hub)
+        discarded_order.append(hub)
+
+        incident = sorted(adj[hub].items(), key=lambda kv: (-abs(kv[1]), str(kv[0])))
+        for nbr, r in incident:
+            records.append(
+                _make_pair_record(
+                    ctx, hub, nbr, r,
+                    kept=nbr, discarded=hub,
+                    status="discarded",
+                    reason=drop_reason,
+                )
+            )
+            del adj[nbr][hub]
+            ctx.active_degrees[nbr] -= 1
+            if not adj[nbr]:
+                del adj[nbr]
+
+        del adj[hub]
+        ctx.active_degrees[hub] = 0
+
+    return discarded_order, records
+
+
+def reconcile_segments(
+    candidate_features: Sequence[Any],
+    to_remove_by_segment: dict[SegmentKey, Sequence[Any]],
+    strategy: Literal[
+        "intersection_survivors", "union_survivors", "priority", "quorum"
+    ] = "intersection_survivors",
+    *,
+    include_levels: Sequence[str] | None = None,
+    priority_segment: SegmentKey | None = None,
+    min_segments_survived: int | None = None,
+    min_fraction_survived: float | None = None,
+) -> list[Any]:
+    """
+    Combine per-segment removal lists (keyed by `(segment_level, segment_value)`)
+    into a final ordered list of kept features.
+
+    Pass `include_levels` (e.g., `["col1|col2|col3"]`) to avoid double-counting
+    overlapping audience levels when running intersection/union/quorum.
+    """
+    if not to_remove_by_segment:
+        return list(candidate_features)
+
+    if include_levels is not None:
+        level_set = set(include_levels)
+        scoped = {k: set(v) for k, v in to_remove_by_segment.items() if k[0] in level_set}
+        if not scoped:
+            available = sorted({k[0] for k in to_remove_by_segment})
+            raise ValueError(
+                f"No evaluated segments matched include_levels={list(include_levels)!r}. "
+                f"Available levels: {available}."
+            )
+    else:
+        scoped = {k: set(v) for k, v in to_remove_by_segment.items()}
+
+    if strategy == "intersection_survivors":
+        drop = set().union(*scoped.values())
+        return [f for f in candidate_features if f not in drop]
+
+    if strategy == "union_survivors":
+        drop = set.intersection(*scoped.values())
+        return [f for f in candidate_features if f not in drop]
+
+    if strategy == "priority":
+        if priority_segment is None or priority_segment not in scoped:
+            raise ValueError(
+                f"priority_segment={priority_segment!r} must be one of "
+                f"{list(scoped.keys())}."
+            )
+        drop = scoped[priority_segment]
+        return [f for f in candidate_features if f not in drop]
+
+    if strategy == "quorum":
+        if min_segments_survived is not None:
+            k = int(min_segments_survived)
+        elif min_fraction_survived is not None:
+            k = math.ceil(float(min_fraction_survived) * len(scoped))
+        else:
+            raise ValueError(
+                "strategy='quorum' requires `min_segments_survived` or `min_fraction_survived`."
+            )
+        return [
+            f
+            for f in candidate_features
+            if sum(f not in rset for rset in scoped.values()) >= k
+        ]
+
+    raise ValueError(f"Unknown reconciliation strategy: {strategy!r}")
+@@PYPACK-457a6ba36776 END path=corr_audit/pruning.py
+@@PYPACK-457a6ba36776 BEGIN encoding=utf-8 eol=lf final_newline=yes bytes=16575 sha256=439ccb9de75392cce3451ad53fc47f43265dc80c2c79ecf8b39d9b2cc2a076a4 path=corr_audit/reporting.py
+from __future__ import annotations
+
+import csv
+import tempfile
+from collections import defaultdict
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Iterable, Sequence
+
+PAIR_CSV_COLUMNS = [
+    "segment_level",
+    "segment_value",
+    "segment_n_rows",
+    "feature_a",
+    "feature_b",
+    "spearman_corr",
+    "abs_corr",
+    "kept_feature",
+    "discarded_feature",
+    "status",
+    "rule_reason",
+]
+
+DEGENERATE_CSV_COLUMNS = [
+    "segment_level",
+    "segment_value",
+    "segment_n_rows",
+    "feature",
+    "reason",
+    "n_valid",
+]
+
+SKIPPED_SEGMENT_CSV_COLUMNS = [
+    "segment_level",
+    "segment_value",
+    "segment_n_rows",
+    "min_segment_rows",
+    "reason",
+]
+
+EXCEL_MAX_DATA_ROWS = 1_048_575  # 1,048,576 total rows minus 1 header row
+
+CORR_SHEET_COLUMNS = [
+    "segment_level",
+    "segment_value",
+    "segment_n_rows",
+    "feature_a",
+    "feature_b",
+    "spearman_corr",
+    "abs_corr",
+]
+
+DECISION_SHEET_COLUMNS = [
+    "segment_level",
+    "segment_value",
+    "segment_n_rows",
+    "feature_a",
+    "feature_b",
+    "spearman_corr",
+    "kept_feature",
+    "discarded_feature",
+    "status",
+    "rule_reason",
+]
+
+HEADER_TOOLTIPS: dict[str, str] = {
+    "segment_level": "Granularity/scheme of the audience slice (e.g., FULL, col1, col1|col2|col3).",
+    "segment_value": "Specific cohort label evaluated within the segment level.",
+    "segment_n_rows": "Total number of rows belonging to this segment slice.",
+    "feature_a": "First feature of the correlated pair (ordered alphabetically).",
+    "feature_b": "Second feature of the correlated pair (ordered alphabetically).",
+    "spearman_corr": "Signed Spearman rank correlation coefficient in [-1, 1].",
+    "abs_corr": "Absolute Spearman correlation |r| used against the threshold.",
+    "kept_feature": "Feature chosen to survive this pair (blank if both were already discarded).",
+    "discarded_feature": "Feature chosen to be eliminated from this pair.",
+    "status": (
+        "'discarded': rule actively dropped discarded_feature.\n"
+        "'already_discarded': partner was dropped in an earlier pair; survivor kept.\n"
+        "'both_already_discarded': both features were already dropped earlier."
+    ),
+    "rule_reason": "Specific rule criterion and metric values that drove the decision.",
+    "feature": "Column flagged as degenerate within this segment.",
+    "reason": "Why the column or segment was flagged/skipped (e.g., constant, all_missing, below threshold).",
+    "n_valid": "Number of non-missing values observed in this segment.",
+    "min_segment_rows": "Configured minimum row threshold required to evaluate a segment.",
+}
+
+INT_COLUMNS = {"segment_n_rows", "n_valid", "min_segment_rows"}
+FLOAT_COLUMNS = {"spearman_corr", "abs_corr"}
+
+
+class StreamingCSVWriter:
+    """Writes header once and flushes records segment-by-segment."""
+
+    def __init__(self, path: str | Path, fieldnames: Sequence[str]) -> None:
+        self.path = Path(path)
+        self.fieldnames = list(fieldnames)
+        self._file = None
+        self._writer: csv.DictWriter | None = None
+
+    def __enter__(self) -> StreamingCSVWriter:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._file = self.path.open("w", newline="", encoding="utf-8")
+        self._writer = csv.DictWriter(self._file, fieldnames=self.fieldnames)
+        self._writer.writeheader()
+        self._file.flush()
+        return self
+
+    def write_records(self, records: Iterable[dict[str, Any]]) -> None:
+        if self._writer is None or self._file is None:
+            raise RuntimeError("StreamingCSVWriter must be used inside a 'with' block.")
+        self._writer.writerows(records)
+        self._file.flush()
+
+    def write_record(self, record: dict[str, Any]) -> None:
+        self.write_records((record,))
+
+    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+        if self._file is not None:
+            self._file.close()
+            self._file = None
+            self._writer = None
+
+
+class ExcelCorrelationReporter:
+    """
+    Streams segment results to temp CSVs during execution, then compiles a
+    formatted multi-sheet .xlsx report on exit:
+      1. Overview             - Methodology, run parameters, per-level KPIs, sheet guide
+      2. Correlated_Pairs     - Pairwise Spearman correlations above threshold
+      3. Pruning_Decisions    - Kept/discarded outcomes, status, and rule reasoning
+      4. Degenerate_Features  - Constant / all-missing / low-valid columns per segment
+      5. Skipped_Segments     - Segments below min_segment_rows
+    """
+
+    def __init__(
+        self,
+        xlsx_path: str | Path,
+        *,
+        run_config: dict[str, Any] | None = None,
+        add_header_tooltips: bool = True,
+        keep_csv_backup: bool = False,
+        csv_backup_dir: str | Path | None = None,
+    ) -> None:
+        self.xlsx_path = Path(xlsx_path)
+        self.run_config = dict(run_config or {})
+        self.add_header_tooltips = add_header_tooltips
+        self.keep_csv_backup = keep_csv_backup
+        self.csv_backup_dir = Path(csv_backup_dir) if csv_backup_dir else None
+
+        self._tmpdir: tempfile.TemporaryDirectory | None = None
+        self._work_dir: Path | None = None
+        self._pair_writer: StreamingCSVWriter | None = None
+        self._deg_writer: StreamingCSVWriter | None = None
+        self._skip_writer: StreamingCSVWriter | None = None
+
+        self._level_stats: dict[str, dict[str, int]] = defaultdict(
+            lambda: {
+                "segments_evaluated": 0,
+                "segments_skipped": 0,
+                "correlated_pairs": 0,
+                "active_discards": 0,
+                "degenerate_flags": 0,
+            }
+        )
+        self._unique_discarded_by_level: dict[str, set[Any]] = defaultdict(set)
+        self._started_at: datetime | None = None
+
+    @property
+    def skipped_writer(self) -> StreamingCSVWriter:
+        """Pass directly to `iter_segments(..., skipped_writer=reporter.skipped_writer)`."""
+        if self._skip_writer is None:
+            raise RuntimeError("ExcelCorrelationReporter must be used inside a 'with' block.")
+        return self._skip_writer
+
+    def __enter__(self) -> ExcelCorrelationReporter:
+        self._started_at = datetime.now()
+        if self.keep_csv_backup:
+            self._work_dir = self.csv_backup_dir or self.xlsx_path.with_suffix("")
+            self._work_dir.mkdir(parents=True, exist_ok=True)
+        else:
+            self._tmpdir = tempfile.TemporaryDirectory()
+            self._work_dir = Path(self._tmpdir.name)
+
+        self._pair_writer = StreamingCSVWriter(self._work_dir / "pairs_full.csv", PAIR_CSV_COLUMNS)
+        self._deg_writer = StreamingCSVWriter(self._work_dir / "degenerate.csv", DEGENERATE_CSV_COLUMNS)
+        self._skip_writer = StreamingCSVWriter(self._work_dir / "skipped.csv", SKIPPED_SEGMENT_CSV_COLUMNS)
+
+        self._pair_writer.__enter__()
+        self._deg_writer.__enter__()
+        self._skip_writer.__enter__()
+        return self
+
+    def log_segment(
+        self,
+        segment_level: str,
+        pair_records: Iterable[dict[str, Any]],
+        degenerate_records: Iterable[dict[str, Any]],
+        to_remove: Sequence[Any],
+    ) -> None:
+        if self._pair_writer is None or self._deg_writer is None:
+            raise RuntimeError("ExcelCorrelationReporter must be used inside a 'with' block.")
+
+        pair_list = list(pair_records)
+        deg_list = list(degenerate_records)
+
+        self._pair_writer.write_records(pair_list)
+        self._deg_writer.write_records(deg_list)
+
+        stats = self._level_stats[segment_level]
+        stats["segments_evaluated"] += 1
+        stats["correlated_pairs"] += len(pair_list)
+        stats["active_discards"] += sum(1 for r in pair_list if r.get("status") == "discarded")
+        stats["degenerate_flags"] += len(deg_list)
+        self._unique_discarded_by_level[segment_level].update(to_remove)
+
+    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+        for w in (self._pair_writer, self._deg_writer, self._skip_writer):
+            if w is not None:
+                w.__exit__(exc_type, exc_val, exc_tb)
+
+        if exc_type is not None:
+            return
+
+        assert self._work_dir is not None
+        skip_csv = self._work_dir / "skipped.csv"
+        with skip_csv.open("r", newline="", encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                self._level_stats[row["segment_level"]]["segments_skipped"] += 1
+
+        self._compile_workbook()
+
+        if self._tmpdir is not None:
+            self._tmpdir.cleanup()
+            self._tmpdir = None
+
+    def _compile_workbook(self) -> None:
+        try:
+            import xlsxwriter
+        except ImportError as exc:
+            raise ImportError(
+                "xlsxwriter is required to generate .xlsx reports. "
+                "Install it with: pip install xlsxwriter"
+            ) from exc
+
+        assert self._work_dir is not None
+        self.xlsx_path.parent.mkdir(parents=True, exist_ok=True)
+        wb = xlsxwriter.Workbook(str(self.xlsx_path))
+
+        fmts = {
+            "title": wb.add_format({"bold": True, "font_size": 15, "font_color": "#1F4E78"}),
+            "section": wb.add_format({"bold": True, "font_size": 11, "font_color": "#1F4E78", "bottom": 1}),
+            "header": wb.add_format({
+                "bold": True, "bg_color": "#1F4E78", "font_color": "#FFFFFF",
+                "border": 1, "valign": "vcenter",
+            }),
+            "key": wb.add_format({"bold": True, "bg_color": "#F2F5F9", "border": 1}),
+            "text": wb.add_format({"border": 0}),
+            "wrap": wb.add_format({"text_wrap": True, "valign": "top"}),
+            "int": wb.add_format({"num_format": "#,##0"}),
+            "float": wb.add_format({"num_format": "0.0000"}),
+        }
+
+        self._write_overview_sheet(wb, fmts)
+
+        pairs_csv = self._work_dir / "pairs_full.csv"
+        deg_csv = self._work_dir / "degenerate.csv"
+        skip_csv = self._work_dir / "skipped.csv"
+
+        self._write_table_from_csv(wb, "Correlated_Pairs", pairs_csv, CORR_SHEET_COLUMNS, fmts)
+        self._write_table_from_csv(wb, "Pruning_Decisions", pairs_csv, DECISION_SHEET_COLUMNS, fmts)
+        self._write_table_from_csv(wb, "Degenerate_Features", deg_csv, DEGENERATE_CSV_COLUMNS, fmts)
+        self._write_table_from_csv(wb, "Skipped_Segments", skip_csv, SKIPPED_SEGMENT_CSV_COLUMNS, fmts)
+
+        wb.close()
+
+    def _write_overview_sheet(self, wb: Any, fmts: dict[str, Any]) -> None:
+        ws = wb.add_worksheet("Overview")
+        ws.hide_gridlines(2)
+        row = 0
+
+        ws.write(row, 0, "Segmented Spearman Correlation & Feature Pruning Report", fmts["title"])
+        row += 2
+
+        ws.write(row, 0, "1. Analysis Overview & Metric Definitions", fmts["section"])
+        row += 1
+        intro_rows = [
+            ("Metric", "Spearman rank correlation (Pearson correlation on average ranks), computed per audience slice."),
+            ("Missing values", "Handled internally per configured nan_policy ('pairwise' masked correlation or 'midrank')."),
+            ("Conflict resolution", "When conflict_aware=True, already-discarded features do not cascade-prune surviving partners."),
+            ("Degree mode", "'static' evaluates pairs by |r| descending; 'dynamic' iteratively removes highest-degree hubs first."),
+            ("Header tooltips", "Hover over any table column header (red corner indicator) on data sheets for field definitions."),
+        ]
+        for label, desc in intro_rows:
+            ws.write(row, 0, label, fmts["key"])
+            ws.write(row, 1, desc, fmts["wrap"])
+            row += 1
+        row += 1
+
+        ws.write(row, 0, "2. Sheet Guide", fmts["section"])
+        row += 1
+        ws.write_row(row, 0, ["Sheet Name", "Purpose"], fmts["header"])
+        row += 1
+        sheet_guide = [
+            ("Correlated_Pairs", "All unique feature pairs per segment with |spearman_corr| >= threshold and their correlation values."),
+            ("Pruning_Decisions", "Pairwise selection outcomes showing kept_feature, discarded_feature, resolution status, and rule_reason."),
+            ("Degenerate_Features", "Features flagged as constant, all_missing, or insufficient_valid within each segment."),
+            ("Skipped_Segments", "Audience segments skipped because their row count was below min_segment_rows."),
+        ]
+        for name, desc in sheet_guide:
+            ws.write(row, 0, name, fmts["key"])
+            ws.write(row, 1, desc, fmts["wrap"])
+            row += 1
+        row += 1
+
+        ws.write(row, 0, "3. Run Configuration", fmts["section"])
+        row += 1
+        cfg = {
+            "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "started_at": self._started_at.strftime("%Y-%m-%d %H:%M:%S") if self._started_at else "",
+            **self.run_config,
+        }
+        for k, v in cfg.items():
+            ws.write(row, 0, str(k), fmts["key"])
+            ws.write(row, 1, str(v), fmts["text"])
+            row += 1
+        row += 1
+
+        ws.write(row, 0, "4. Summary by Segment Level", fmts["section"])
+        row += 1
+        summary_headers = [
+            "Segment Level",
+            "Segments Evaluated",
+            "Segments Skipped",
+            "Correlated Pairs",
+            "Active Pair Discards",
+            "Unique Features Discarded",
+            "Degenerate Flags",
+        ]
+        ws.write_row(row, 0, summary_headers, fmts["header"])
+        row += 1
+        for level, st in self._level_stats.items():
+            ws.write(row, 0, level, fmts["key"])
+            ws.write_number(row, 1, st["segments_evaluated"], fmts["int"])
+            ws.write_number(row, 2, st["segments_skipped"], fmts["int"])
+            ws.write_number(row, 3, st["correlated_pairs"], fmts["int"])
+            ws.write_number(row, 4, st["active_discards"], fmts["int"])
+            ws.write_number(row, 5, len(self._unique_discarded_by_level[level]), fmts["int"])
+            ws.write_number(row, 6, st["degenerate_flags"], fmts["int"])
+            row += 1
+
+        ws.set_column(0, 0, 26)
+        ws.set_column(1, 1, 78)
+        ws.set_column(2, 6, 22)
+
+    def _write_table_from_csv(
+        self,
+        wb: Any,
+        base_sheet_name: str,
+        csv_path: Path,
+        columns: Sequence[str],
+        fmts: dict[str, Any],
+    ) -> None:
+        def _start_sheet(part: int):
+            name = base_sheet_name if part == 1 else f"{base_sheet_name}_{part}"
+            ws = wb.add_worksheet(name[:31])
+            ws.freeze_panes(1, 0)
+            ws.set_row(0, 22)
+            widths = [len(c) + 3 for c in columns]
+            for col_idx, col_name in enumerate(columns):
+                ws.write(0, col_idx, col_name, fmts["header"])
+                if self.add_header_tooltips and col_name in HEADER_TOOLTIPS:
+                    ws.write_comment(
+                        0, col_idx, HEADER_TOOLTIPS[col_name],
+                        {"width": 260, "height": 85},
+                    )
+            return ws, widths
+
+        def _finalize_sheet(ws: Any, n_data_rows: int, widths: list[int]) -> None:
+            if n_data_rows > 0:
+                ws.autofilter(0, 0, n_data_rows, len(columns) - 1)
+            for col_idx, w in enumerate(widths):
+                ws.set_column(col_idx, col_idx, min(max(w, 12), 46))
+
+        part = 1
+        ws, widths = _start_sheet(part)
+        row_idx = 1
+
+        with csv_path.open("r", newline="", encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            for raw in reader:
+                if row_idx > EXCEL_MAX_DATA_ROWS:
+                    _finalize_sheet(ws, row_idx - 1, widths)
+                    part += 1
+                    ws, widths = _start_sheet(part)
+                    row_idx = 1
+
+                for col_idx, col_name in enumerate(columns):
+                    val = raw.get(col_name, "")
+                    if val == "":
+                        ws.write_blank(row_idx, col_idx, None)
+                    elif col_name in INT_COLUMNS:
+                        ws.write_number(row_idx, col_idx, int(float(val)), fmts["int"])
+                    elif col_name in FLOAT_COLUMNS:
+                        ws.write_number(row_idx, col_idx, float(val), fmts["float"])
+                    else:
+                        ws.write_string(row_idx, col_idx, val)
+                    widths[col_idx] = max(widths[col_idx], len(val) + 2)
+                row_idx += 1
+
+        _finalize_sheet(ws, row_idx - 1, widths)
+@@PYPACK-457a6ba36776 END path=corr_audit/reporting.py
+@@PYPACK-457a6ba36776 BEGIN encoding=utf-8 eol=lf final_newline=yes bytes=5650 sha256=00fed20cba05894a2fc5eb6eb5e296dd3484b3fa8a3986b8a2a7b8ad500f5346 path=corr_audit/segments.py
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Callable, Iterator, Sequence, Union
+
+import numpy as np
+import pandas as pd
+
+from .reporting import StreamingCSVWriter
+
+SegmentKey = tuple[str, Any]  # (segment_level, segment_value)
+
+
+@dataclass(frozen=True)
+class FullAudienceSpec:
+    """Evaluate the entire DataFrame without row filtering (zero-copy)."""
+    level: str = "FULL"
+    value: str = "ALL"
+
+
+@dataclass(frozen=True)
+class SingleColumnSpec:
+    """Partition the audience by unique values of a single column."""
+    level: str
+    column: Any
+    dropna: bool = True
+
+
+@dataclass(frozen=True)
+class MultiColumnSpec:
+    """Partition the audience by combinations of multiple columns."""
+    level: str
+    columns: Sequence[Any]
+    sep: str = "|"
+    dropna: bool = True
+
+
+@dataclass(frozen=True)
+class MaskSpec:
+    """Evaluate a custom boolean cohort (array, Series, or df -> mask callable)."""
+    level: str
+    value: str
+    mask: np.ndarray | pd.Series | Callable[[pd.DataFrame], np.ndarray | pd.Series]
+
+
+SegmentSpec = Union[FullAudienceSpec, SingleColumnSpec, MultiColumnSpec, MaskSpec]
+
+
+@dataclass(frozen=True)
+class SegmentSlice:
+    level: str
+    value: Any
+    row_idx: np.ndarray | None  # None means full DataFrame (zero copy)
+    n_rows: int
+
+    @property
+    def key(self) -> SegmentKey:
+        return (self.level, self.value)
+
+    def slice_df(self, df_features: pd.DataFrame) -> pd.DataFrame:
+        return df_features if self.row_idx is None else df_features.iloc[self.row_idx]
+
+
+def get_spec_columns(specs: Sequence[SegmentSpec]) -> set[Any]:
+    """Return column names referenced by SingleColumnSpec and MultiColumnSpec."""
+    cols: set[Any] = set()
+    for spec in specs:
+        if isinstance(spec, SingleColumnSpec):
+            cols.add(spec.column)
+        elif isinstance(spec, MultiColumnSpec):
+            cols.update(spec.columns)
+    return cols
+
+
+def iter_segments(
+    df: pd.DataFrame,
+    specs: Sequence[SegmentSpec],
+    *,
+    min_segment_rows: int = 2,
+    skipped_records: list[dict[str, Any]] | None = None,
+    skipped_writer: StreamingCSVWriter | None = None,
+) -> Iterator[SegmentSlice]:
+    """
+    Lazily yield SegmentSlice objects across all configured segmentation specs.
+    Segments with fewer than `min_segment_rows` rows are skipped and logged.
+    """
+    effective_min = max(2, int(min_segment_rows))
+    seen_keys: set[SegmentKey] = set()
+
+    def _emit_or_skip(level: str, value: Any, row_idx: np.ndarray | None, n_rows: int):
+        key = (level, value)
+        if key in seen_keys:
+            raise ValueError(
+                f"Duplicate segment key {key!r}. Ensure each spec produces unique "
+                "(segment_level, segment_value) pairs."
+            )
+        seen_keys.add(key)
+
+        if n_rows < effective_min:
+            rec = {
+                "segment_level": level,
+                "segment_value": value,
+                "segment_n_rows": n_rows,
+                "min_segment_rows": effective_min,
+                "reason": f"below_min_segment_rows ({n_rows} < {effective_min})",
+            }
+            if skipped_records is not None:
+                skipped_records.append(rec)
+            if skipped_writer is not None:
+                skipped_writer.write_record(rec)
+            return None
+
+        return SegmentSlice(level=level, value=value, row_idx=row_idx, n_rows=n_rows)
+
+    for spec in specs:
+        if isinstance(spec, FullAudienceSpec):
+            seg = _emit_or_skip(spec.level, spec.value, None, len(df))
+            if seg is not None:
+                yield seg
+
+        elif isinstance(spec, SingleColumnSpec):
+            groups = df.groupby(
+                spec.column, dropna=spec.dropna, sort=False, observed=True
+            ).indices
+            for val, idx in groups.items():
+                idx_arr = np.asarray(idx, dtype=np.intp)
+                seg = _emit_or_skip(spec.level, val, idx_arr, int(idx_arr.size))
+                if seg is not None:
+                    yield seg
+
+        elif isinstance(spec, MultiColumnSpec):
+            cols = list(spec.columns)
+            if not cols:
+                raise ValueError(f"MultiColumnSpec(level={spec.level!r}) has no columns.")
+            groups = df.groupby(
+                cols, dropna=spec.dropna, sort=False, observed=True
+            ).indices
+            for raw_key, idx in groups.items():
+                parts = raw_key if isinstance(raw_key, tuple) else (raw_key,)
+                val = spec.sep.join(str(p) for p in parts)
+                idx_arr = np.asarray(idx, dtype=np.intp)
+                seg = _emit_or_skip(spec.level, val, idx_arr, int(idx_arr.size))
+                if seg is not None:
+                    yield seg
+
+        elif isinstance(spec, MaskSpec):
+            raw_mask = spec.mask(df) if callable(spec.mask) else spec.mask
+            if isinstance(raw_mask, pd.Series):
+                mask_arr = raw_mask.fillna(False).to_numpy(dtype=bool)
+            else:
+                mask_arr = np.asarray(raw_mask, dtype=bool)
+            if mask_arr.ndim != 1 or mask_arr.shape[0] != len(df):
+                raise ValueError(
+                    f"MaskSpec({spec.level!r}, {spec.value!r}) mask must be 1D of "
+                    f"length {len(df)}, got shape {mask_arr.shape}."
+                )
+            idx_arr = np.flatnonzero(mask_arr)
+            seg = _emit_or_skip(spec.level, spec.value, idx_arr, int(idx_arr.size))
+            if seg is not None:
+                yield seg
+
+        else:
+            raise TypeError(f"Unsupported segment spec type: {type(spec).__name__}")
+@@PYPACK-457a6ba36776 END path=corr_audit/segments.py
+@@PYPACK-457a6ba36776 BEGIN encoding=utf-8 eol=lf final_newline=yes bytes=10688 sha256=9d0a735c1272eac427a124dff23ce7d1522dd06e504f4a618ea1b51ebbc10691 path=corr_audit/spearman.py
+from __future__ import annotations
+
+import os
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from typing import Literal
+
+import numpy as np
+import pandas as pd
+from scipy.linalg.blas import ssyrk
+from scipy.stats import rankdata
+
+
+def _is_valid_spearman_column(s: pd.Series) -> bool:
+    """Return True if a Series is valid for Spearman correlation."""
+    if isinstance(s.dtype, pd.CategoricalDtype):
+        return bool(s.cat.ordered or len(s.cat.categories) <= 2)
+    return bool(
+        pd.api.types.is_numeric_dtype(s.dtype)
+        and not pd.api.types.is_complex_dtype(s.dtype)
+    )
+
+
+def get_valid_spearman_columns(df: pd.DataFrame) -> list:
+    """Return column names eligible for Spearman correlation."""
+    return [
+        df.columns[j]
+        for j in range(df.shape[1])
+        if _is_valid_spearman_column(df.iloc[:, j])
+    ]
+
+
+def fast_spearman_corr(
+    df: pd.DataFrame,
+    row_chunk_size: int = 50_000,
+    n_jobs: int | None = None,
+    use_memmap: bool = True,
+    memmap_dir: str | None = None,
+    filter_invalid_cols: bool = True,
+    nan_policy: Literal["pairwise", "midrank"] = "pairwise",
+    min_periods: int = 2,
+    return_dataframe: bool = True,
+) -> pd.DataFrame | np.ndarray:
+    """
+    Compute the Spearman correlation matrix on CPU for very large DataFrames
+    (e.g., 2M rows x 7K columns) with bounded memory usage and internal NaN
+    handling.
+
+    Supports numeric, boolean, ordered categorical, and binary categorical
+    columns (including missing values / NaNs).
+    """
+    if nan_policy not in ("pairwise", "midrank"):
+        raise ValueError(f"nan_policy must be 'pairwise' or 'midrank', got {nan_policy!r}")
+
+    effective_min_periods = max(2, int(min_periods))
+    n_rows = df.shape[0]
+
+    if filter_invalid_cols:
+        valid_idx = [
+            j
+            for j in range(df.shape[1])
+            if _is_valid_spearman_column(df.iloc[:, j])
+        ]
+    else:
+        valid_idx = list(range(df.shape[1]))
+
+    out_columns = df.columns[valid_idx]
+    n_cols = len(valid_idx)
+
+    if n_cols == 0:
+        empty = np.empty((0, 0), dtype=np.float64)
+        return (
+            pd.DataFrame(empty, index=out_columns, columns=out_columns)
+            if return_dataframe
+            else empty
+        )
+    if n_rows < effective_min_periods:
+        nans = np.full((n_cols, n_cols), np.nan, dtype=np.float64)
+        return (
+            pd.DataFrame(nans, index=out_columns, columns=out_columns)
+            if return_dataframe
+            else nans
+        )
+
+    if n_jobs is None:
+        n_jobs = min(os.cpu_count() or 4, 16)
+
+    tmpdir_obj = None
+    z_mat = None
+
+    try:
+        # Shape (n_cols, n_rows) C-contiguous (~56 GB for 7K x 2M float32)
+        if use_memmap:
+            tmpdir_obj = tempfile.TemporaryDirectory(dir=memmap_dir)
+            mmap_path = os.path.join(tmpdir_obj.name, "ranks_f32.dat")
+            z_mat = np.memmap(
+                mmap_path, dtype=np.float32, mode="w+", shape=(n_cols, n_rows)
+            )
+        else:
+            z_mat = np.empty((n_cols, n_rows), dtype=np.float32)
+
+        const_cols = np.zeros(n_cols, dtype=bool)
+        has_nan_cols = np.zeros(n_cols, dtype=bool)
+
+        # Phase 1: Parallel column ranking & standardization
+        def _rank_column(out_j: int) -> None:
+            orig_j = valid_idx[out_j]
+            s = df.iloc[:, orig_j]
+            col_name = df.columns[orig_j]
+
+            nan_mask: np.ndarray | None = None
+
+            if isinstance(s.dtype, pd.CategoricalDtype):
+                if not s.cat.ordered and len(s.cat.categories) > 2:
+                    raise TypeError(
+                        f"Column {orig_j} ({col_name!r}) is an unordered "
+                        f"categorical with {len(s.cat.categories)} levels. "
+                        "Spearman requires ordered or binary categories."
+                    )
+                codes = s.cat.codes.to_numpy(copy=False)
+                missing = codes == -1
+                if missing.any():
+                    nan_mask = missing
+                    valid_codes = codes[~missing]
+                else:
+                    valid_codes = codes
+
+                if valid_codes.size < effective_min_periods:
+                    const_cols[out_j] = True
+                    z_mat[out_j, :] = 0.0
+                    return
+
+                # O(N) exact average-tie ranking via category counts
+                counts = np.bincount(valid_codes, minlength=len(s.cat.categories))
+                avg_ranks = np.cumsum(counts) - 0.5 * (counts - 1)
+                r_valid = avg_ranks[valid_codes]
+            else:
+                if not pd.api.types.is_numeric_dtype(s.dtype) or pd.api.types.is_complex_dtype(s.dtype):
+                    raise TypeError(
+                        f"Column {orig_j} ({col_name!r}) has unsupported dtype {s.dtype}."
+                    )
+                if pd.api.types.is_extension_array_dtype(s.dtype):
+                    col = s.to_numpy(dtype=np.float64, na_value=np.nan)
+                else:
+                    col = s.to_numpy(copy=False)
+
+                if np.issubdtype(col.dtype, np.floating):
+                    missing = np.isnan(col)
+                    if missing.any():
+                        nan_mask = missing
+                        col_valid = col[~missing]
+                    else:
+                        col_valid = col
+                else:
+                    col_valid = col
+
+                if col_valid.size < effective_min_periods:
+                    const_cols[out_j] = True
+                    z_mat[out_j, :] = 0.0
+                    return
+
+                r_valid = rankdata(col_valid, method="average")
+
+            # Standardize valid ranks in float64 to preserve accuracy
+            r_valid -= r_valid.mean()
+
+            if nan_policy == "midrank":
+                norm = np.linalg.norm(r_valid)
+                if norm == 0.0:
+                    const_cols[out_j] = True
+                    z_mat[out_j, :] = 0.0
+                    return
+                r_valid /= norm
+                if nan_mask is not None:
+                    row = np.zeros(n_rows, dtype=np.float32)
+                    row[~nan_mask] = r_valid.astype(np.float32)
+                    z_mat[out_j, :] = row
+                else:
+                    z_mat[out_j, :] = r_valid.astype(np.float32)
+            else:
+                # "pairwise": store unit-std centered ranks with NaN at missing entries
+                std = np.sqrt(np.mean(r_valid * r_valid))
+                if std == 0.0:
+                    const_cols[out_j] = True
+                    z_mat[out_j, :] = 0.0
+                    return
+                r_valid /= std
+                if nan_mask is not None:
+                    has_nan_cols[out_j] = True
+                    row = np.full(n_rows, np.nan, dtype=np.float32)
+                    row[~nan_mask] = r_valid.astype(np.float32)
+                    z_mat[out_j, :] = row
+                else:
+                    z_mat[out_j, :] = r_valid.astype(np.float32)
+
+        with ThreadPoolExecutor(max_workers=n_jobs) as pool:
+            for _ in pool.map(_rank_column, range(n_cols)):
+                pass
+
+        if isinstance(z_mat, np.memmap):
+            z_mat.flush()
+
+        # Phase 2: Row-chunked correlation accumulation
+        use_pairwise_mask = (nan_policy == "pairwise") and bool(has_nan_cols.any())
+
+        if not use_pairwise_mask:
+            # Fast 1x SSYRK path (used for "midrank" and NaN-free "pairwise")
+            corr = np.zeros((n_cols, n_cols), dtype=np.float64)
+
+            for start in range(0, n_rows, row_chunk_size):
+                end = min(start + row_chunk_size, n_rows)
+                chunk = np.ascontiguousarray(z_mat[:, start:end], dtype=np.float32)
+                partial = ssyrk(alpha=1.0, a=chunk.T, trans=1, lower=0)
+                corr += partial
+
+            if nan_policy == "pairwise":
+                # Columns were unit-std (not unit-L2), so divide by n_rows
+                corr /= float(n_rows)
+
+            for i in range(1, n_cols):
+                corr[i, :i] = corr[:i, i]
+        else:
+            # Pairwise-masked path: accumulate sufficient statistics over
+            # jointly non-missing entries for every column pair (i, j)
+            sum_xy = np.zeros((n_cols, n_cols), dtype=np.float64)
+            count = np.zeros((n_cols, n_cols), dtype=np.float64)
+            sum_x = np.zeros((n_cols, n_cols), dtype=np.float64)
+            sum_x2 = np.zeros((n_cols, n_cols), dtype=np.float64)
+
+            for start in range(0, n_rows, row_chunk_size):
+                end = min(start + row_chunk_size, n_rows)
+                chunk = np.array(z_mat[:, start:end], dtype=np.float32, copy=True, order="C")
+                valid = ~np.isnan(chunk)
+                m_chunk = valid.astype(np.float32)
+                chunk[~valid] = 0.0
+                del valid
+
+                sum_xy += ssyrk(alpha=1.0, a=chunk.T, trans=1, lower=0)
+                count += ssyrk(alpha=1.0, a=m_chunk.T, trans=1, lower=0)
+                sum_x += chunk @ m_chunk.T
+                np.square(chunk, out=chunk)  # in-place u^2 to avoid extra buffer
+                sum_x2 += chunk @ m_chunk.T
+                del chunk, m_chunk
+
+            for i in range(1, n_cols):
+                sum_xy[i, :i] = sum_xy[:i, i]
+                count[i, :i] = count[:i, i]
+
+            with np.errstate(divide="ignore", invalid="ignore"):
+                inv_n = np.where(count >= effective_min_periods, 1.0 / count, np.nan)
+                del count
+                corr = sum_xy - (sum_x * sum_x.T) * inv_n
+                del sum_xy
+                var_i = sum_x2 - (sum_x * sum_x) * inv_n
+                del sum_x, inv_n
+                # Guard against float32 rounding noise when a column is constant on overlap
+                var_i = np.where((var_i > 0.0) & (var_i > 1e-6 * sum_x2), var_i, np.nan)
+                del sum_x2
+                corr /= np.sqrt(var_i * var_i.T)
+                del var_i
+
+        # Clamp tiny float32 rounding drift and enforce exact diagonal / invalid NaNs
+        np.clip(corr, -1.0, 1.0, out=corr)
+        np.fill_diagonal(corr, 1.0)
+        if const_cols.any():
+            corr[const_cols, :] = np.nan
+            corr[:, const_cols] = np.nan
+
+        if return_dataframe:
+            return pd.DataFrame(corr, index=out_columns, columns=out_columns)
+        return corr
+
+    finally:
+        # Release memmap handle before deleting temp directory (required on Windows)
+        if isinstance(z_mat, np.memmap):
+            z_mat._mmap.close()
+        del z_mat
+        if tmpdir_obj is not None:
+            tmpdir_obj.cleanup()
+@@PYPACK-457a6ba36776 END path=corr_audit/spearman.py
+@@PYPACK-457a6ba36776 BEGIN encoding=utf-8 eol=lf final_newline=yes bytes=10509 sha256=883204c3d279ca8e784cc5d3daf816cbe8aa46d0304307b60bb19c1a8dae6646 path=notebooks/correlation_analysis.ipynb
+{
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "id": "intro-md",
+   "metadata": {},
+   "source": [
+    "# Segmented Spearman Correlation & Feature Pruning Audit\n",
+    "\n",
+    "This notebook runs `fast_spearman_corr` across multiple audience segmentation levels (e.g. `FULL`, `col1`, `col1|col2|col3`), resolves correlated pairs using pluggable domain rules, reconciles surviving features across segments, and writes a 5-sheet `.xlsx` audit workbook:\n",
+    "\n",
+    "1. **Overview** — methodology, configuration, per-level KPIs, and sheet guide\n",
+    "2. **Correlated_Pairs** — unique pairs above `THRESHOLD` and their Spearman values\n",
+    "3. **Pruning_Decisions** — `kept_feature`, `discarded_feature`, `status`, and `rule_reason`\n",
+    "4. **Degenerate_Features** — constant, all-missing, and insufficient-valid columns per segment\n",
+    "5. **Skipped_Segments** — segments skipped for falling below `MIN_SEGMENT_ROWS`"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "cell-1-imports",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# Auto-reload edits to corr_audit/*.py without restarting the kernel or reloading df\n",
+    "%load_ext autoreload\n",
+    "%autoreload 2\n",
+    "\n",
+    "import gc\n",
+    "import sys\n",
+    "from pathlib import Path\n",
+    "\n",
+    "import numpy as np\n",
+    "import pandas as pd\n",
+    "\n",
+    "PROJECT_ROOT = Path.cwd().parent  # assumes notebook lives in notebooks/\n",
+    "if str(PROJECT_ROOT) not in sys.path:\n",
+    "    sys.path.insert(0, str(PROJECT_ROOT))\n",
+    "\n",
+    "import corr_audit as ca"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "cell-2-data",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "# Replace this cell with your real DataFrame load (e.g., pd.read_parquet(...))\n",
+    "rng = np.random.default_rng(42)\n",
+    "n_rows = 10_000\n",
+    "\n",
+    "col1 = rng.choice([\"Enterprise\", \"SMB\"], size=n_rows, p=[0.6, 0.4])\n",
+    "col2 = rng.choice([\"US\", \"EU\"], size=n_rows, p=[0.7, 0.3])\n",
+    "col3 = rng.choice([\"Web\", \"Mobile\"], size=n_rows, p=[0.8, 0.2])\n",
+    "\n",
+    "# Force one granular segment to fall below MIN_SEGMENT_ROWS (500) to demonstrate Skipped_Segments\n",
+    "tiny_mask = (col1 == \"SMB\") & (col2 == \"EU\") & (col3 == \"Mobile\")\n",
+    "keep_tiny = np.flatnonzero(tiny_mask)[:120]\n",
+    "keep_other = np.flatnonzero(~tiny_mask)\n",
+    "idx = np.concatenate([keep_other, keep_tiny])\n",
+    "col1, col2, col3 = col1[idx], col2[idx], col3[idx]\n",
+    "n = len(col1)\n",
+    "\n",
+    "base = rng.normal(size=n).astype(np.float32)\n",
+    "feat_a = base.copy()\n",
+    "feat_b = (base * 1.8 + rng.normal(scale=0.15, size=n)).astype(np.float32)\n",
+    "feat_c = (feat_b * 0.5 + rng.normal(scale=0.05, size=n)).astype(np.float32)\n",
+    "feat_a[rng.random(n) < 0.05] = np.nan\n",
+    "feat_b[rng.random(n) < 0.08] = np.nan\n",
+    "\n",
+    "ord_cat = pd.Categorical(\n",
+    "    pd.qcut(base + rng.normal(scale=0.15, size=n), 3, labels=[\"low\", \"med\", \"high\"]),\n",
+    "    categories=[\"low\", \"med\", \"high\"],\n",
+    "    ordered=True,\n",
+    ")\n",
+    "const_in_smb = np.where(col1 == \"SMB\", 1.0, rng.normal(size=n)).astype(np.float32)\n",
+    "\n",
+    "df = pd.DataFrame(\n",
+    "    {\n",
+    "        \"col1\": col1,\n",
+    "        \"col2\": col2,\n",
+    "        \"col3\": col3,\n",
+    "        \"col_segmentation\": [f\"{a}|{b}|{c}\" for a, b, c in zip(col1, col2, col3)],\n",
+    "        \"feat_a\": feat_a,\n",
+    "        \"feat_b\": feat_b,\n",
+    "        \"feat_c\": feat_c,\n",
+    "        \"feat_noise\": rng.normal(size=n).astype(np.float32),\n",
+    "        \"ord_tier\": ord_cat,\n",
+    "        \"const_in_smb\": const_in_smb,\n",
+    "        \"all_nan\": np.full(n, np.nan, dtype=np.float32),\n",
+    "    }\n",
+    ")\n",
+    "print(f\"Loaded df with shape {df.shape}\")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "cell-3-specs-rules",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "specs = [\n",
+    "    ca.FullAudienceSpec(level=\"FULL\"),\n",
+    "    ca.SingleColumnSpec(level=\"col1\", column=\"col1\"),\n",
+    "    ca.SingleColumnSpec(level=\"col1|col2|col3\", column=\"col_segmentation\"),\n",
+    "    # Optional extras:\n",
+    "    # ca.MultiColumnSpec(level=\"col1_x_col2\", columns=[\"col1\", \"col2\"]),\n",
+    "    # ca.MaskSpec(level=\"custom\", value=\"enterprise_us\", mask=lambda d: (d[\"col1\"] == \"Enterprise\") & (d[\"col2\"] == \"US\")),\n",
+    "]\n",
+    "\n",
+    "meta_cols = ca.get_spec_columns(specs) | {\"col_segmentation\", \"col1\", \"col2\", \"col3\"}\n",
+    "feature_cols = [c for c in df.columns if c not in meta_cols]\n",
+    "df_features = df[feature_cols]\n",
+    "\n",
+    "rule = ca.chain_rules(\n",
+    "    ca.rule_semantic_priority(),\n",
+    "    ca.rule_fewer_high_corr_pairs(),\n",
+    "    ca.rule_higher_variance(),\n",
+    "    ca.rule_lower_missing_rate(),\n",
+    ")\n",
+    "\n",
+    "semantic_priority = {\"feat_a\": 10}\n",
+    "print(f\"Candidate feature count: {len(feature_cols)}\")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "cell-4-main-loop",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "THRESHOLD = 0.85\n",
+    "MIN_SEGMENT_ROWS = 500\n",
+    "CONFLICT_AWARE = True\n",
+    "DEGREE_MODE = \"static\"  # \"static\" or \"dynamic\"\n",
+    "MEMMAP_DIR = None       # Set to a fast NVMe scratch folder on 2M x 7K runs\n",
+    "REPORT_PATH = PROJECT_ROOT / \"outputs\" / \"correlation_report.xlsx\"\n",
+    "\n",
+    "to_remove_by_segment = {}\n",
+    "degenerate_by_segment = {}\n",
+    "skipped_segments = []\n",
+    "\n",
+    "with ca.ExcelCorrelationReporter(\n",
+    "    REPORT_PATH,\n",
+    "    run_config={\n",
+    "        \"threshold\": THRESHOLD,\n",
+    "        \"min_segment_rows\": MIN_SEGMENT_ROWS,\n",
+    "        \"conflict_aware\": CONFLICT_AWARE,\n",
+    "        \"degree_mode\": DEGREE_MODE,\n",
+    "        \"nan_policy\": \"pairwise\",\n",
+    "        \"total_candidate_features\": len(feature_cols),\n",
+    "    },\n",
+    "    add_header_tooltips=True,\n",
+    "    keep_csv_backup=False,\n",
+    ") as reporter:\n",
+    "    for seg in ca.iter_segments(\n",
+    "        df,\n",
+    "        specs,\n",
+    "        min_segment_rows=MIN_SEGMENT_ROWS,\n",
+    "        skipped_records=skipped_segments,\n",
+    "        skipped_writer=reporter.skipped_writer,\n",
+    "    ):\n",
+    "        print(f\"Evaluating [{seg.level}] {seg.value} ({seg.n_rows:,} rows)...\")\n",
+    "        seg_df = seg.slice_df(df_features)\n",
+    "\n",
+    "        corr = ca.fast_spearman_corr(\n",
+    "            seg_df,\n",
+    "            nan_policy=\"pairwise\",\n",
+    "            min_periods=2,\n",
+    "            use_memmap=True,\n",
+    "            memmap_dir=MEMMAP_DIR,\n",
+    "        )\n",
+    "\n",
+    "        deg_records = ca.detect_degenerate_features(\n",
+    "            seg_df, corr, seg.level, seg.value, min_periods=2\n",
+    "        )\n",
+    "        pairs = ca.extract_correlated_pairs(corr, threshold=THRESHOLD)\n",
+    "        ctx = ca.SegmentContext(\n",
+    "            segment_level=seg.level,\n",
+    "            segment_value=seg.value,\n",
+    "            seg_df=seg_df,\n",
+    "            pairs=pairs,\n",
+    "            threshold=THRESHOLD,\n",
+    "            semantic_priority=semantic_priority,\n",
+    "        )\n",
+    "        to_remove, pair_records = ca.resolve_correlated_pairs(\n",
+    "            pairs,\n",
+    "            rule,\n",
+    "            ctx,\n",
+    "            conflict_aware=CONFLICT_AWARE,\n",
+    "            degree_mode=DEGREE_MODE,\n",
+    "        )\n",
+    "\n",
+    "        to_remove_by_segment[seg.key] = to_remove\n",
+    "        degenerate_by_segment[seg.key] = deg_records\n",
+    "        reporter.log_segment(seg.level, pair_records, deg_records, to_remove)\n",
+    "\n",
+    "        del corr, seg_df, ctx\n",
+    "        gc.collect()\n",
+    "\n",
+    "print(f\"Excel report written to: {REPORT_PATH}\")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "cell-5-reconcile",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "kept_granular_inter = ca.reconcile_segments(\n",
+    "    feature_cols,\n",
+    "    to_remove_by_segment,\n",
+    "    strategy=\"intersection_survivors\",\n",
+    "    include_levels=[\"col1|col2|col3\"],\n",
+    ")\n",
+    "kept_granular_union = ca.reconcile_segments(\n",
+    "    feature_cols,\n",
+    "    to_remove_by_segment,\n",
+    "    strategy=\"union_survivors\",\n",
+    "    include_levels=[\"col1|col2|col3\"],\n",
+    ")\n",
+    "kept_granular_quorum = ca.reconcile_segments(\n",
+    "    feature_cols,\n",
+    "    to_remove_by_segment,\n",
+    "    strategy=\"quorum\",\n",
+    "    include_levels=[\"col1|col2|col3\"],\n",
+    "    min_fraction_survived=0.5,\n",
+    ")\n",
+    "kept_full = ca.reconcile_segments(\n",
+    "    feature_cols,\n",
+    "    to_remove_by_segment,\n",
+    "    strategy=\"priority\",\n",
+    "    priority_segment=(\"FULL\", \"ALL\"),\n",
+    ")\n",
+    "\n",
+    "print(f\"Candidates: {len(feature_cols)}\")\n",
+    "print(f\"Granular intersection: {len(kept_granular_inter)} -> {kept_granular_inter}\")\n",
+    "print(f\"Granular union:        {len(kept_granular_union)} -> {kept_granular_union}\")\n",
+    "print(f\"Granular quorum (50%): {len(kept_granular_quorum)} -> {kept_granular_quorum}\")\n",
+    "print(f\"FULL priority:         {len(kept_full)} -> {kept_full}\")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "cell-6-inspect",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "print(\"=== Skipped Segments ===\")\n",
+    "display(pd.DataFrame(skipped_segments))\n",
+    "\n",
+    "print(\"=== Degenerate Counts per Segment ===\")\n",
+    "deg_summary = [\n",
+    "    {\"segment_level\": k[0], \"segment_value\": k[1], \"n_degenerate\": len(v)}\n",
+    "    for k, v in degenerate_by_segment.items()\n",
+    "]\n",
+    "display(pd.DataFrame(deg_summary))\n",
+    "\n",
+    "print(\"=== Overview Sheet Preview ===\")\n",
+    "display(pd.ExcelFile(REPORT_PATH).sheet_names)"
+   ]
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": "Python 3",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "name": "python",
+   "version": "3.10.0"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}
+@@PYPACK-457a6ba36776 END path=notebooks/correlation_analysis.ipynb
+@@PYPACK-457a6ba36776 EOF files=8
